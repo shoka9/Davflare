@@ -12,9 +12,15 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Sync upstream
-        uses: aormsby/Fork-Sync-With-Upstream-action@v3
+      - name: Checkout target repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Sync upstream changes
+        uses: aormsby/Fork-Sync-With-Upstream-action@v3.4.3
         with:
           upstream_sync_repo: fanchenggang/Davflare
           upstream_sync_branch: main
