@@ -62,6 +62,8 @@ var DavflareQuickSave = (function () {
     // Optional edge-panel fields (round 4); junk values are normalized away
     // by sanitizeBookmark inside addBookmark.
     var entry = {
+      ...(page.cover ? {cover:page.cover}:{}),
+      ...(page.reading ? {reading:page.reading}:{}),
       title: title,
       url: url,
       added: added,
@@ -76,7 +78,8 @@ var DavflareQuickSave = (function () {
 
     if (cachedModel) {
       var early = Bookmarks.addBookmark(cachedModel, entry);
-      if (!early.added) {
+      if (early.overflow) return { ok: false, kind: "tagLimit" };
+      if (!early.added && !early.merged) {
         return { ok: true, status: "exists" };
       }
 
@@ -87,6 +90,7 @@ var DavflareQuickSave = (function () {
           json: Bookmarks.modelToJsonText(early.model),
           etag: cachedEtag,
         });
+        if (putCached.jsonSaved===false) return {ok:false,kind:"partial"};
         if (putCached.ok) {
           await safeWriteCache(writeCache, early.model, putCached.etag || null);
           return { ok: true, status: early.restored ? "restored" : "saved" };
@@ -126,7 +130,8 @@ var DavflareQuickSave = (function () {
       await safeWriteCache(writeCache, model, res.etag || null);
 
       var add = Bookmarks.addBookmark(model, entry);
-      if (!add.added) {
+      if (add.overflow) return { ok: false, kind: "tagLimit" };
+      if (!add.added && !add.merged) {
         return { ok: true, status: "exists" };
       }
 
@@ -135,6 +140,7 @@ var DavflareQuickSave = (function () {
         json: Bookmarks.modelToJsonText(add.model),
         etag: res.etag || null,
       });
+      if (put.jsonSaved===false) return {ok:false,kind:"partial"};
       if (put.ok) {
         await safeWriteCache(writeCache, add.model, put.etag || null);
         return { ok: true, status: add.restored ? "restored" : "saved" };
